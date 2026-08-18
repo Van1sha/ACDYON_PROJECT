@@ -282,9 +282,142 @@ function initFloatingEmojis() {
   setInterval(() => { if (container.children.length < 15) spawn(); }, 2200);
 }
 
+// Background Spark Animation
+function initSparkBackground() {
+  const container = document.getElementById('spark-container');
+  const c = document.getElementById('spark-c');
+  const c2 = document.getElementById('spark-c2');
+  if (!container || !c || !c2) return;
+
+  const cx = c.getContext('2d');
+  const c2x = c2.getContext('2d');
+
+  let mouseX = null;
+  let mouseY = null;
+  let active = false;
+
+  // Track mouse coordinates
+  window.addEventListener('mousemove', (e) => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+    active = true;
+  }, { passive: true });
+
+  window.addEventListener('mouseleave', () => {
+    mouseX = null;
+    mouseY = null;
+  });
+
+  // Handle resizing
+  function resize() {
+    c.width = window.innerWidth;
+    c.height = window.innerHeight;
+    c2.width = window.innerWidth;
+    c2.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize, { passive: true });
+  resize();
+
+  const particles = [];
+  const maxParticles = 400; // Increased limit to accommodate all active sparks naturally
+
+  class SparkParticle {
+    constructor(x, y) {
+      this.r = 4; // Reduced initial radius (original was 8)
+      this.rStart = this.r;
+      this.rIncrement = this.r * -0.01; // Dynamically scale shrink rate based on size (-0.04 per frame)
+      this.x = x;
+      this.y = y;
+
+      const vxIsNegative = Math.random() < 0.5;
+      const rand = (min, max) => Math.random() * (max - min) + min;
+
+      this.vx = vxIsNegative ? rand(0, 50) * -0.1 : rand(0, 50) * 0.1;
+      this.vxMult = rand(10, 20) * 0.1;
+      this.vy = rand(-10, 10);
+      this.vyMult = rand(2, 6) * -0.1;
+      this.gravity = 0.8; // Gravity pulling sparks down
+      
+      this.hue = rand(30, 60); // Golden spark color range (orange/yellow)
+      this.light = rand(50, 100);
+      this.bounced = false;
+    }
+
+    update(canvasHeight) {
+      this.r += this.rIncrement;
+      this.x += this.vx;
+      this.y += this.vy;
+
+      if (this.vx === 0) this.vx++;
+      if (this.vy === 0) this.vy++;
+
+      // Bounce off bottom of the viewport
+      if (this.y > canvasHeight - this.rStart) {
+        if (!this.bounced) {
+          this.vx *= this.vxMult;
+        } else {
+          this.vx *= 0.9;
+        }
+        this.bounced = true;
+        this.vy *= this.vyMult;
+        this.y = canvasHeight - this.rStart;
+      }
+
+      this.vy += this.gravity;
+    }
+
+    draw(ctx) {
+      ctx.fillStyle = `hsla(${this.hue}, 100%, ${this.light}%, 1)`;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, Math.max(0, this.r), 0, 2 * Math.PI);
+      ctx.fill();
+    }
+  }
+
+  function loop() {
+    requestAnimationFrame(loop);
+
+    cx.clearRect(0, 0, c.width, c.height);
+    c2x.clearRect(0, 0, c2.width, c2.height);
+
+    // Emit sparks from cursor
+    if (active) {
+      const spawnX = mouseX !== null ? mouseX : c.width / 2;
+      const spawnY = mouseY !== null ? mouseY : c.height / 2;
+
+      // Maintain a continuous stream of sparks by shifting out the oldest when capped
+      for (let i = 0; i < 2; i++) {
+        if (particles.length >= maxParticles) {
+          particles.shift();
+        }
+        particles.push(new SparkParticle(spawnX, spawnY));
+      }
+    }
+
+    cx.globalCompositeOperation = 'lighter';
+    c2x.globalCompositeOperation = 'lighter';
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.update(c.height);
+
+      if (p.r <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+
+      p.draw(cx);
+      p.draw(c2x);
+    }
+  }
+
+  requestAnimationFrame(loop);
+}
+
 // Init
 document.addEventListener("DOMContentLoaded", () => {
   initTheme(); initMobileNav(); initMaps(); renderHealthGrid();
   initTabs(); initScenarioPicker(); initCtaButton();
   initScrollReveal(); initEasterEgg(); initFloatingEmojis();
+  initSparkBackground();
 });
