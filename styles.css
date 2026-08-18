@@ -378,39 +378,6 @@ main { position: relative; z-index: 1; }
 /* ==========================================================================
    Background Spark Animation
    ========================================================================== */
-#spark-container {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-  z-index: 0;
-  overflow: hidden;
-}
-
-#spark-c-container,
-#spark-c2-container {
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  top: 0;
-  left: 0;
-}
-
-#spark-c2-container {
-  transform: scaleY(-1);
-  transform-origin: center bottom;
-}
-
-#spark-c, #spark-c2 {
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  top: 0;
-  left: 0;
-}
-
-#spark-c2 {
-  filter: blur(20px);
-  opacity: 0.55;
-}
+#spark-container { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+#spark-c, #spark-c2 { width: 100%; height: 100%; position: absolute; inset: 0; }
+#spark-c2 { transform: scaleY(-1); transform-origin: center bottom; filter: blur(20px); opacity: 0.55; }
